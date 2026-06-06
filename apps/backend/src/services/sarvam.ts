@@ -10,11 +10,12 @@ const sarvamHeaders = () => ({
   'api-subscription-key': SARVAM_KEY,
 });
 
-export async function speechToText(audioBuffer: Buffer, languageCode = 'hi-IN'): Promise<string> {
+export async function speechToText(audioBuffer: Buffer, languageCode = 'hi-IN', mimeType = 'audio/webm'): Promise<string> {
   if (!SARVAM_KEY) return mockSTT();
   try {
+    const ext = mimeType.split('/')[1]?.split(';')[0] || 'webm';
     const form = new FormData();
-    form.append('file', audioBuffer, { filename: 'audio.wav', contentType: 'audio/wav' });
+    form.append('file', audioBuffer, { filename: `audio.${ext}`, contentType: mimeType });
     form.append('language_code', languageCode);
     form.append('model', 'saaras:v2');
     form.append('with_timestamps', 'false');
@@ -25,7 +26,7 @@ export async function speechToText(audioBuffer: Buffer, languageCode = 'hi-IN'):
     return res.data.transcript || '';
   } catch (err: any) {
     logger.error('Sarvam STT error:', err?.response?.data || err.message);
-    return mockSTT();
+    return '';
   }
 }
 

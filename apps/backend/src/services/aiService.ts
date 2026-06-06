@@ -109,32 +109,59 @@ function generateFallbackResponse(message: string, language: string, context: st
   const msg = message.toLowerCase();
   const isHindi = language.startsWith('hi');
 
-  if (msg.includes('collection') || msg.includes('revenue') || msg.includes('kitna')) {
-    const match = context.match(/Today's revenue: (₹[\d,]+)/);
-    const rev = match?.[1] || '₹0';
+  const todayMatch = context.match(/Today's revenue: (₹[\d,]+)/);
+  const weekMatch = context.match(/This week's revenue: (₹[\d,]+)/);
+  const txnMatch = context.match(/Today's transactions: (\d+)/);
+  const todayRev = todayMatch?.[1] || '₹0';
+  const weekRev = weekMatch?.[1] || '₹0';
+  const txnCount = txnMatch?.[1] || '0';
+
+  if (msg.includes('collection') || msg.includes('revenue') || msg.includes('aaj') || msg.includes('today') || msg.includes('kitna')) {
     return isHindi
-      ? `Aaj aapki collection ${rev} hai. Acha chal raha hai! Transactions bhi ho rahe hain.`
-      : `Today's collection is ${rev}. Keep it up!`;
+      ? `Aaj aapki collection ${todayRev} hai aur ${txnCount} transactions hue hain. Is hafte total ${weekRev} hua hai.`
+      : `Today's collection is ${todayRev} with ${txnCount} transactions. This week's total is ${weekRev}.`;
   }
-  if (msg.includes('stock') || msg.includes('inventory')) {
+  if (msg.includes('week') || msg.includes('hafte') || msg.includes('weekly')) {
     return isHindi
-      ? 'Aapke kuch items ka stock kam ho raha hai. Inventory page check karein alerts ke liye.'
-      : 'Some items are running low on stock. Check the inventory page for alerts.';
+      ? `Is hafte aapki total collection ${weekRev} hai. Aaj ${todayRev} hua.`
+      : `This week's collection is ${weekRev}. Today's contribution is ${todayRev}.`;
   }
-  if (msg.includes('loan') || msg.includes('eligible')) {
+  if (msg.includes('stock') || msg.includes('inventory') || msg.includes('item') || msg.includes('product')) {
+    const lowMatch = context.match(/Low stock items[^:]*: ([^\n]+)/);
+    const low = lowMatch?.[1] || 'None';
     return isHindi
-      ? 'Aapki transactions dekh kar lagta hai aap Paytm Merchant Loan ke liye eligible ho sakte hain. Loan section mein check karein.'
-      : 'Based on your transaction history, you may be eligible for Paytm Merchant Loan. Check the loan section.';
+      ? `Low stock alerts: ${low}. Inventory page pe jaake full details dekhein aur reorder karein.`
+      : `Low stock items: ${low}. Visit the Inventory page for details and to reorder.`;
   }
-  if (msg.includes('gst') || msg.includes('tax')) {
+  if (msg.includes('loan') || msg.includes('eligible') || msg.includes('finance') || msg.includes('credit')) {
     return isHindi
-      ? 'GST ke baare mein: 5% daily use items, 12% processed food, 18% electronics aur general goods pe lagta hai. Koi specific sawaal hai?'
-      : 'GST rates: 5% on daily items, 12% on processed food, 18% on electronics and general goods. Any specific question?';
+      ? `Aapki transaction history ke basis pe aap Paytm Merchant Loan ke liye eligible ho sakte hain. Is hafte ${weekRev} ka business hua hai jo ek strong indicator hai.`
+      : `Based on your ${weekRev} weekly revenue, you may qualify for a Paytm Merchant Loan. Check the Loan section for your eligibility.`;
+  }
+  if (msg.includes('gst') || msg.includes('tax') || msg.includes('invoice') || msg.includes('filing')) {
+    return isHindi
+      ? 'GST rates: 5% daily use items pe, 12% processed food pe, 18% electronics aur general goods pe. Composition scheme mein quarterly filing hoti hai. Koi specific sawaal poochhein?'
+      : 'GST rates: 5% on daily items, 12% on processed food, 18% on electronics. Quarterly filing for regular dealers, monthly for composition scheme. Any specific question?';
+  }
+  if (msg.includes('profit') || msg.includes('margin') || msg.includes('faida') || msg.includes('munafa')) {
+    return isHindi
+      ? `Aaj ${todayRev} ki collection hui hai. Profit calculate karne ke liye apne expenses aur purchase cost ko Revenue se minus karein. Reports page pe detailed analytics milega.`
+      : `Today's revenue is ${todayRev}. To calculate profit, subtract your expenses and cost of goods from revenue. Check the Reports page for detailed analytics.`;
+  }
+  if (msg.includes('forecast') || msg.includes('predict') || msg.includes('kal') || msg.includes('tomorrow') || msg.includes('future')) {
+    return isHindi
+      ? `Is hafte ${weekRev} ke basis pe, kal aur aagle kuch din ka trend Forecasting page pe dekh sakte hain. Wahan AI-based predictions hain.`
+      : `Based on this week's ${weekRev}, check the Forecasting page for AI-based predictions for the coming days.`;
+  }
+  if (msg.includes('transaction') || msg.includes('payment') || msg.includes('sale')) {
+    return isHindi
+      ? `Aaj ${txnCount} transactions hue hain, total collection ${todayRev}. Sab transactions Transactions page pe milenge.`
+      : `${txnCount} transactions today totaling ${todayRev}. View all details on the Transactions page.`;
   }
 
   return isHindi
-    ? 'Main aapka AI business assistant hoon. Aap mujhse sales, inventory, GST, ya loan ke baare mein pooch sakte hain!'
-    : 'I am your AI business assistant. Ask me about sales, inventory, GST, or loans!';
+    ? `Main aapka AI business assistant hoon. Aap mujhse pooch sakte hain:\n• Aaj/is hafte ki collection\n• Stock aur inventory alerts\n• GST aur tax advice\n• Loan eligibility\n• Sales forecast\n• Profit analysis\n\nKya jaanna chahte hain?`
+    : `I'm your AI business assistant. You can ask me about:\n• Today's or weekly revenue\n• Stock and inventory alerts\n• GST and tax advice\n• Loan eligibility\n• Sales forecast\n• Profit analysis\n\nWhat would you like to know?`;
 }
 
 export async function generateGSTAdvice(question: string, language: string): Promise<string> {

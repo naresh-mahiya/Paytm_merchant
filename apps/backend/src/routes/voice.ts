@@ -28,7 +28,7 @@ router.post('/transcribe', authenticate, upload.single('audio'), asyncHandler(as
     return res.status(400).json({ success: false, message: 'No audio file provided' });
   }
 
-  const transcript = await speechToText(audioBuffer, langCode);
+  const transcript = await speechToText(audioBuffer, langCode, req.file?.mimetype || 'audio/webm');
   res.json({ success: true, data: { transcript, language, langCode } });
 }));
 
@@ -43,7 +43,7 @@ router.post('/query', authenticate, upload.single('audio'), asyncHandler(async (
   let userText = req.body.text || '';
 
   if (req.file?.buffer && !userText) {
-    userText = await speechToText(req.file.buffer, langCode);
+    userText = await speechToText(req.file.buffer, langCode, req.file.mimetype || 'audio/webm');
   }
 
   if (!userText) {

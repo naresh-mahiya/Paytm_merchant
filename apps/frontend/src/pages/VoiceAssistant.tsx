@@ -27,10 +27,13 @@ export default function VoiceAssistant() {
   const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mr = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm'
+        : MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4'
+        : '';
+      const mr = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
       audioChunksRef.current = [];
       mr.ondataavailable = (e) => audioChunksRef.current.push(e.data);
-      mr.onstop = () => processAudio(stream);
+      mr.onstop = () => processAudio(stream, mr.mimeType);
       mr.start();
       mediaRecorderRef.current = mr;
       setIsRecording(true);
@@ -45,15 +48,16 @@ export default function VoiceAssistant() {
     setIsRecording(false);
   };
 
-  const processAudio = async (stream: MediaStream) => {
+  const processAudio = async (stream: MediaStream, mimeType: string) => {
     stream.getTracks().forEach(t => t.stop());
     setIsProcessing(true);
     setStatus('Processing your voice...');
 
     try {
-      const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+      const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+      const blob = new Blob(audioChunksRef.current, { type: mimeType });
       const formData = new FormData();
-      formData.append('audio', blob, 'recording.webm');
+      formData.append('audio', blob, `recording.${ext}`);
       formData.append('language', language);
 
       const res = await voiceAPI.query(formData);
@@ -72,8 +76,9 @@ export default function VoiceAssistant() {
       } else {
         setStatus('Response received (TTS not configured)');
       }
-    } catch (err) {
-      setStatus('Error processing voice. Try again.');
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || 'Could not process voice. Please speak clearly and try again.';
+      setStatus(msg);
     } finally {
       setIsProcessing(false);
       setTimeout(() => setStatus('Tap the mic to speak'), 3000);

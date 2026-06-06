@@ -19,6 +19,7 @@ export default function AIChat() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
+  const welcomeAddedRef = useRef(false);
 
   const effectiveLang = language || merchant?.preferredLanguage || 'hi';
   const suggestions = SUGGESTED_QUERIES[effectiveLang as keyof typeof SUGGESTED_QUERIES] || SUGGESTED_QUERIES.hi;
@@ -28,7 +29,8 @@ export default function AIChat() {
   }, [messages]);
 
   useEffect(() => {
-    if (messages.length === 0) {
+    if (!welcomeAddedRef.current && messages.length === 0) {
+      welcomeAddedRef.current = true;
       addMessage({
         id: 'welcome',
         role: 'assistant',
@@ -71,13 +73,18 @@ export default function AIChat() {
   const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mr = new MediaRecorder(stream);
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm'
+        : MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4'
+        : '';
+      const mr = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
       audioChunksRef.current = [];
       mr.ondataavailable = (e) => audioChunksRef.current.push(e.data);
       mr.onstop = async () => {
-        const blob = new Blob(audioChunksRef.current, { type: 'audio/wav' });
+        const recordedMime = mr.mimeType;
+        const ext = recordedMime.includes('mp4') ? 'mp4' : 'webm';
+        const blob = new Blob(audioChunksRef.current, { type: recordedMime });
         const formData = new FormData();
-        formData.append('audio', blob, 'recording.wav');
+        formData.append('audio', blob, `recording.${ext}`);
         formData.append('language', effectiveLang);
         setLoading(true);
         try {
